@@ -23,12 +23,20 @@ async function start(){
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"receiver=eq."+me.id},()=>load())
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"signals",filter:"receiver=eq."+me.id},p=>signal(p.new))
    .subscribe();
+  const mine=ok(await db.from("profiles").select().eq("id",me.id))[0];
+  if(mine.name.startsWith("new-"))await nickname();
   await load();
   // App band thi aur call aa rahi thi
   const r=ok(await db.from("signals").select().eq("receiver",me.id).gt("created_at",new Date(Date.now()-45000).toISOString()).order("id",{ascending:false}).limit(1));
   if(r[0]?.data.type==="offer")signal(r[0]);
 }
 document.addEventListener("visibilitychange",()=>{if(me&&!document.hidden)load()});
+
+async function nickname(){
+  for(;;){const n=prompt("Apna nickname rakhein (3-20: a-z, 0-9, _)");if(n===null)return;
+    const r=await db.rpc("set_nick",{n:n.trim()});if(!r.error)return toast("Aap ka nickname: "+n.trim().toLowerCase());
+    alert(r.error.code==="23505"?"Yeh nickname kisi aur ne le liya hai":"Sirf a-z, 0-9 aur _ (3 se 20)")}
+}
 
 // Messages
 async function load(){
@@ -50,10 +58,10 @@ function render(){
   $("messages").replaceChildren(...thread(current).map(m=>{const b=el("div","bubble"+(m.sender===me.id?" mine":""),m.body);b.append(el("span","stamp",time(m.created_at)));return b}));
   $("messages").scrollTop=$("messages").scrollHeight;
 }
-function open_(id){current=id;const p=people[id];$("app").classList.add("inchat");$("welcome").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("headName").textContent=p.name;$("headStatus").textContent=p.email;$("headAvatar").textContent=p.name[0].toUpperCase();render()}
+function open_(id){current=id;const p=people[id];$("app").classList.add("inchat");$("welcome").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("headName").textContent=p.name;$("headStatus").textContent="@"+p.name;$("headAvatar").textContent=p.name[0].toUpperCase();render()}
 $("search").oninput=render;
 $("back").onclick=()=>$("app").classList.remove("inchat");
-$("newChat").onclick=async()=>{const email=prompt("Dost ka email");if(!email)return;const p=ok(await db.rpc("find_user",{e:email.trim()}))[0];if(!p||p.id===me.id)return toast("User nahi mila");people[p.id]=p;open_(p.id)};
+$("newChat").onclick=async()=>{const nick=prompt("Dost ka nickname");if(!nick)return;const p=ok(await db.rpc("find_user",{e:nick.trim()}))[0];if(!p||p.id===me.id)return toast("User nahi mila");people[p.id]=p;open_(p.id)};
 $("composer").onsubmit=async e=>{e.preventDefault();const body=$("messageInput").value.trim(),to=current;if(!body||!to)return;
   ok(await db.from("messages").insert({receiver:to,body}));$("messageInput").value="";push(to,"message");load()};
 $("emoji").onclick=()=>$("messageInput").value+="😊";
