@@ -6,7 +6,7 @@ const time=d=>new Date(d).toLocaleString([], {day:"numeric",month:"short",hour:"
 
 // Login
 const creds=()=>({email:$("email").value.trim(),password:$("password").value});
-const show=r=>$("authError").textContent=r.error?r.error.message:"";
+const show=r=>{const m=r.error?.message||"",c=creds();$("authError").textContent=!m?"":(!c.email||!c.password)?"Email aur password likhein":/Invalid login/i.test(m)?"Email ya password galat hai":/already registered/i.test(m)?"Is email ka account pehle se hai, Log in karein":/at least 6/i.test(m)?"Password kam az kam 6 characters ka ho":m};
 $("login").onclick=async()=>show(await db.auth.signInWithPassword(creds()));
 $("password").onkeydown=e=>{if(e.key==="Enter")$("login").click()};
 $("signup").onclick=async()=>{const r=await db.auth.signUp({...creds(),options:{emailRedirectTo:location.href}});show(r);if(!r.error)toast("Email check karke account confirm karein")};
