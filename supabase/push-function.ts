@@ -13,7 +13,8 @@ Deno.serve(async (req) => {
   const { to, type } = await req.json();
   webpush.setVapidDetails(env("VAPID_SUBJECT"), env("VAPID_PUBLIC"), env("VAPID_PRIVATE"));
   const { data: subs } = await db.from("push_subs").select().eq("user_id", to);
-  const note = JSON.stringify({ title: "Whyapp", tag: user.id, body: (type === "call" ? "Incoming call: " : "New message: ") + user.email!.split("@")[0] });
+  const { data: from } = await db.from("profiles").select("name").eq("id", user.id).single();
+  const note = JSON.stringify({ title: "Whyapp", tag: user.id, body: (type === "call" ? "Incoming call: " : "New message: ") + from!.name });
   await Promise.all((subs ?? []).map((s) => webpush.sendNotification(s.sub, note, { TTL: type === "call" ? 45 : 86400, urgency: "high" })
     .catch((e) => e.statusCode === 410 && db.from("push_subs").delete().eq("endpoint", s.endpoint))));
   return new Response("ok", { headers: cors });
