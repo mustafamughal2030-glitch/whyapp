@@ -61,7 +61,12 @@ function render(){
 function open_(id){current=id;const p=people[id];$("app").classList.add("inchat");$("welcome").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("headName").textContent=p.name;$("headStatus").textContent="@"+p.name;$("headAvatar").textContent=p.name[0].toUpperCase();render()}
 $("search").oninput=render;
 $("back").onclick=()=>$("app").classList.remove("inchat");
-$("newChat").onclick=async()=>{const nick=prompt("Dost ka nickname");if(!nick)return;const p=ok(await db.rpc("find_user",{e:nick.trim()}))[0];if(!p||p.id===me.id)return toast("User nahi mila");people[p.id]=p;open_(p.id)};
+$("newChat").onclick=()=>{$("app").classList.remove("inchat");$("friend").focus()};
+$("startForm").onsubmit=async e=>{e.preventDefault();const nick=$("friend").value.trim().replace(/^@/,"");if(!nick)return toast("Dost ka nickname likhein");
+  const p=ok(await db.rpc("find_user",{e:nick}))[0];
+  if(!p)return toast("User nahi mila: dost pehle login karke nickname rakhe");
+  if(p.id===me.id)return toast("Yeh aap ka apna nickname hai, dost ka likhein");
+  people[p.id]=p;$("friend").value="";open_(p.id);$("messageInput").focus()};
 $("composer").onsubmit=async e=>{e.preventDefault();const body=$("messageInput").value.trim(),to=current;if(!body||!to)return;
   ok(await db.from("messages").insert({receiver:to,body}));$("messageInput").value="";push(to,"message");load()};
 $("emoji").onclick=()=>$("messageInput").value+="😊";
