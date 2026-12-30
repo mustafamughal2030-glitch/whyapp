@@ -45,6 +45,7 @@
  <aside class="sidebar">
   <div class="topbar"><h2 id="sideTitle">Whyapp</h2><div class="top-actions"><button class="iconbtn" id="newChat" title="New chat">✎</button><button class="iconbtn" id="bell" title="Notifications on karein">🔔</button><button class="iconbtn" id="logout" title="Log out">⏻</button></div></div>
   <div class="search"><span>⌕</span><input id="search" placeholder="Search or start a new chat"></div>
+  <div id="myNick" style="padding:0 14px 8px;color:#8696a0"></div>
   <form id="startForm" style="display:flex;gap:8px;padding:0 14px 12px"><input id="friend" placeholder="Dost ka nickname likhein" autocapitalize="none" autocomplete="off" style="flex:1;min-width:0;background:#202c33;border:1px solid #34434a;border-radius:11px;color:white;padding:12px"><button class="greenbtn" type="submit">Chat</button></form>
   <div class="chatlist" id="chatlist"></div>
    </aside>
@@ -60,7 +61,12 @@
 <div id="modal" class="modal hidden"><div class="modalbox"><h3 id="modalTitle">New chat</h3><input id="modalInput" placeholder="Enter contact name"><div class="modal-actions"><button class="secondary" id="cancelModal">Cancel</button><button class="greenbtn" id="confirmModal">Continue</button></div></div></div>
 <div id="call" class="modal hidden" style="z-index:7"><div class="modalbox"><h3 id="callName"></h3><video id="remote" autoplay playsinline style="width:100%;max-height:55vh;background:#000"></video><video id="local" autoplay playsinline muted style="width:110px"></video><div class="modal-actions"><button class="secondary" id="hang" style="background:#b3362f">End</button><button class="greenbtn hidden" id="accept">Accept</button></div></div></div>
 <div id="toast" class="toast hidden"></div>
+<div id="nickScreen" class="hidden" style="position:fixed;inset:0;z-index:30;background:#111b21;display:flex;align-items:center;justify-content:center;padding:24px">
+<form id="nickForm" style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px;color:white;text-align:center">
+<h2>Enter your nickname</h2><p style="color:#8696a0">3 se 20 huroof: a-z, 0-9, _ (space nahi)</p>
+<input id="nickInput" maxlength="20" autocapitalize="none" autocomplete="off" placeholder="masalan ali_123" style="background:#202c33;border:1px solid #34434a;border-radius:11px;color:white;padding:14px;font-size:16px">
+<div id="nickError" style="color:#ff8a8a"></div><button class="greenbtn" type="submit" style="padding:14px">Continue</button></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body></html>

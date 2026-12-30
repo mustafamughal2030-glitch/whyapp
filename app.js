@@ -24,7 +24,8 @@ async function start(){
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"signals",filter:"receiver=eq."+me.id},p=>signal(p.new))
    .subscribe();
   const mine=ok(await db.from("profiles").select().eq("id",me.id))[0];
-  if(mine.name.startsWith("new-"))await nickname();
+  const nick=!mine||mine.name.startsWith("new-")?await nickname():mine.name;
+  $("myNick").textContent="Aap ka nickname: @"+nick;
   await load();
   // App band thi aur call aa rahi thi
   const r=ok(await db.from("signals").select().eq("receiver",me.id).gt("created_at",new Date(Date.now()-45000).toISOString()).order("id",{ascending:false}).limit(1));
@@ -32,10 +33,14 @@ async function start(){
 }
 document.addEventListener("visibilitychange",()=>{if(me&&!document.hidden)load()});
 
-async function nickname(){
-  for(;;){const n=prompt("Apna nickname rakhein (3-20: a-z, 0-9, _)");if(n===null)return;
-    const r=await db.rpc("set_nick",{n:n.trim()});if(!r.error)return toast("Aap ka nickname: "+n.trim().toLowerCase());
-    alert(r.error.code==="23505"?"Yeh nickname kisi aur ne le liya hai":"Sirf a-z, 0-9 aur _ (3 se 20)")}
+function nickname(){
+  $("nickScreen").classList.remove("hidden");$("nickInput").focus();
+  return new Promise(done=>$("nickForm").onsubmit=async e=>{e.preventDefault();const n=$("nickInput").value.trim().toLowerCase();
+    const r=await db.rpc("set_nick",{n});
+    if(r.error)return $("nickError").textContent=r.error.code==="23505"?"Yeh nickname kisi aur ne le liya hai":/bad nickname/.test(r.error.message)?"Sirf a-z, 0-9 aur _ (3 se 20)":r.error.message;
+    const saved=ok(await db.from("profiles").select().eq("id",me.id))[0];
+    if(saved?.name!==n)return $("nickError").textContent="Nickname save nahi hua (profile nahi mili)";
+    $("nickScreen").classList.add("hidden");done(n)});
 }
 
 // Messages
