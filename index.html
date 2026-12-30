@@ -19,6 +19,13 @@
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:18px;z-index:5}.modalbox{width:min(420px,100%);background:#18242b;border:1px solid #34434a;border-radius:16px;padding:22px}.modalbox h3{margin:0 0 16px}.modalbox input{width:100%;background:#26343b;border:1px solid #3b4a51;border-radius:9px;padding:12px;color:white}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}.secondary{background:#34434a;border-radius:9px;padding:10px 15px}.greenbtn{background:var(--green);color:#06251b;border-radius:9px;padding:10px 15px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#26343b;color:white;padding:10px 16px;border-radius:20px;z-index:8;box-shadow:0 5px 25px #0008}
 @media(max-width:720px){.app{grid-template-columns:1fr}.sidebar{display:flex}.main{display:none}.app.inchat .sidebar{display:none}.app.inchat .main{display:flex}.mobile-back{display:inline-block}.chathead{padding:0 10px}.messages{padding:14px}.bubble{max-width:85%}.auth-card{padding:24px}}
+
+/* chat look */
+.main,.messages{background-color:#0b0f10}.messages{background-image:radial-gradient(#1c2426 1.5px,transparent 1.5px);background-size:24px 24px;gap:6px}
+.chathead,.sidebar{background:#151819}.composer{background:transparent;margin:8px 10px;padding:5px 8px;background:#232627;border-radius:30px}.composer input{background:transparent}
+.bubble{flex:none;padding:7px 10px}.bubble.mine{background:#144d37}.bubble .stamp{display:inline-block;float:right;margin:7px 0 -2px 10px;font-size:11px}
+.tk{margin-left:4px;color:#fff;letter-spacing:-4px;padding-right:4px;font-size:12px}.tk.read{color:#53bdeb}
+.day{align-self:center;flex:none;background:#1d2021;color:#aebac1;border-radius:8px;padding:4px 12px;font-size:12px}
 </style>
 <link rel="manifest" href="manifest.json">
 </head>
@@ -68,5 +75,5 @@
 <div id="nickError" style="color:#ff8a8a"></div><button class="greenbtn" type="submit" style="padding:14px">Continue</button></form></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body></html>

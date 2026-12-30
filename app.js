@@ -22,7 +22,9 @@ async function start(){
   db.channel("live")
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"receiver=eq."+me.id},()=>load())
    .on("postgres_changes",{event:"INSERT",schema:"public",table:"signals",filter:"receiver=eq."+me.id},p=>signal(p.new))
+   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:"sender=eq."+me.id},()=>load())
    .subscribe();
+  beat();setInterval(beat,15000);
   const mine=ok(await db.from("profiles").select().eq("id",me.id))[0];
   const nick=!mine||mine.name.startsWith("new-")?await nickname():mine.name;
   $("myNick").textContent="Aap ka nickname: @"+nick;
@@ -48,8 +50,24 @@ async function load(){
   msgs=ok(await db.from("messages").select().order("id",{ascending:false}).limit(1000)).reverse();
   const ids=[...new Set(msgs.map(m=>m.sender===me.id?m.receiver:m.sender))].filter(i=>!people[i]);
   if(ids.length)ok(await db.from("profiles").select().in("id",ids)).forEach(p=>people[p.id]=p);
-  render();
+  render();receipts();
 }
+const viewing=()=>!document.hidden&&current&&(innerWidth>720||$("app").classList.contains("inchat"));
+async function receipts(){
+  const now=new Date().toISOString(),mine=msgs.filter(m=>m.receiver===me.id);
+  if(mine.some(m=>m.delivered_at===null)){mine.forEach(m=>m.delivered_at||=now);await db.rpc("mark_delivered")}
+  if(viewing()&&mine.some(m=>m.sender===current&&m.read_at===null)){mine.forEach(m=>{if(m.sender===current)m.read_at||=now});await db.rpc("mark_read",{f:current})}
+}
+// Online / last seen
+async function beat(){
+  if(!document.hidden)await db.rpc("touch");
+  const ids=Object.keys(people);
+  if(ids.length)(await db.from("profiles").select().in("id",ids)).data?.forEach(p=>people[p.id]=p);
+  status();await load();
+}
+function status(){const p=people[current];if(!p)return;const t=p.last_seen&&new Date(p.last_seen);
+  $("headStatus").textContent=!t?"@"+p.name:Date.now()-t<45000?"online":"last seen "+time(t)}
+function tick(m){const e=el("span","tk"+(m.read_at?" read":""),m.delivered_at||m.read_at?"✓✓":"✓");return e}
 const thread=id=>msgs.filter(m=>m.sender===id||m.receiver===id);
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
 function render(){
@@ -60,10 +78,14 @@ function render(){
     meta.append(el("div","chatname",p.name),el("div","preview",last(p.id)?.body||"Start a conversation"));
     row.append(el("div","avatar",p.name[0].toUpperCase()),meta);row.onclick=()=>open_(p.id);return row}));
   if(!current)return;
-  $("messages").replaceChildren(...thread(current).map(m=>{const b=el("div","bubble"+(m.sender===me.id?" mine":""),m.body);b.append(el("span","stamp",time(m.created_at)));return b}));
-  $("messages").scrollTop=$("messages").scrollHeight;
+  const box=$("messages"),stick=box.dataset.id!==current||box.scrollHeight-box.scrollTop-box.clientHeight<80;let day="";
+  box.replaceChildren(...thread(current).flatMap(m=>{const d=new Date(m.created_at),k=d.toDateString(),out=[];
+    if(k!==day){day=k;out.push(el("div","day",k===new Date().toDateString()?"Today":d.toLocaleDateString([], {day:"numeric",month:"long",year:"numeric"})))}
+    const mine=m.sender===me.id,b=el("div","bubble"+(mine?" mine":""),m.body),st=el("span","stamp",d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));
+    if(mine)st.append(tick(m));b.append(st);out.push(b);return out}));
+  if(stick)box.scrollTop=box.scrollHeight;box.dataset.id=current;
 }
-function open_(id){current=id;const p=people[id];$("app").classList.add("inchat");$("welcome").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("headName").textContent=p.name;$("headStatus").textContent="@"+p.name;$("headAvatar").textContent=p.name[0].toUpperCase();render()}
+function open_(id){current=id;const p=people[id];$("app").classList.add("inchat");$("welcome").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("headName").textContent=p.name;status();$("headAvatar").textContent=p.name[0].toUpperCase();render();load()}
 $("search").oninput=render;
 $("back").onclick=()=>$("app").classList.remove("inchat");
 $("newChat").onclick=()=>{$("app").classList.remove("inchat");$("friend").focus()};
