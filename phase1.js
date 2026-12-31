@@ -79,11 +79,12 @@ function bubble(m){const mine=m.sender===me.id,b=el("div","bubble"+(mine?" mine"
 const oldRender=render;
 render=()=>{
   if(lastChat!==current){lastChat=current;setBar();$("messageInput").value=""}
-  const open=current;current=null;oldRender();current=open; // sirf chat list
+  const open=current,q=query();current=null;$("search").value="";oldRender();$("search").value=q.raw;current=open; // sirf chat list
   [...$("chatlist").children].forEach(row=>{const name=row.querySelector(".chatname").textContent,
     p=Object.values(people).find(x=>x.name===name),m=thread(p.id).at(-1);
     row.classList.toggle("selected",p.id===current);
-    row.querySelector(".preview").textContent=typing[p.id]?"typing…":m?label(m):"Start a conversation"});
+    const hit=q.text&&match(p.id,q.text);row.classList.toggle("hidden",!!q.text&&!hit&&!name.toLowerCase().includes(q.text));
+    row.querySelector(".preview").textContent=hit?label(hit):typing[p.id]?"typing…":m?label(m):"Start a conversation"});
   if(!current)return;
   const box=$("messages"),stick=box.dataset.id!==current||box.scrollHeight-box.scrollTop-box.clientHeight<80;let day="";
   const list=thread(current).flatMap(m=>{const d=new Date(m.created_at),k=d.toDateString(),out=[];
@@ -104,3 +105,9 @@ db.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{if(!s||live)return;live=true;
   db.channel("edits").on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",filter:"receiver=eq."+s.user.id},()=>load()).subscribe();
 }));
 $("search").oninput=()=>render();
+
+// Search: naam, message ke alfaaz aur file ka naam
+function query(){const raw=$("search").value;return{raw,text:raw.trim().toLowerCase()}}
+function match(id,q){return thread(id).findLast(m=>!m.deleted&&(m.body+" "+(m.file?.name||"")).toLowerCase().includes(q))}
+$("chatlist").addEventListener("click",()=>{const q=query().text,m=q&&current&&match(current,q),n=m&&nodes.get(m.id)?.node;
+  if(n){n.scrollIntoView({block:"center"});n.style.outline="2px solid #00c875";setTimeout(()=>n.style.outline="",2500)}});
