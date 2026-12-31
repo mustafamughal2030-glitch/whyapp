@@ -87,3 +87,11 @@ render=()=>{prevRender();const set=(a,p)=>{const u=p?.avatar;a.classList.toggle(
 let joined=false;
 db.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{if(!s||joined)return;joined=true;
   db.channel("groups").on("postgres_changes",{event:"*",schema:"public",table:"group_messages"},()=>messages()).subscribe()}));
+
+// Groups main chat list aur search mein
+let myGroups=[];
+const listRender=render;
+render=()=>{listRender();const q=$("search").value.trim().toLowerCase();
+  $("chatlist").prepend(...myGroups.filter(g=>g.name.toLowerCase().includes(q)).map(g=>item(avatar(g.name,g.photo),"👥 "+g.name,"Group",()=>{panel.classList.remove("hidden");chat(g)})))};
+async function syncGroups(){if(!me)return;const r=await db.from("groups").select().order("id",{ascending:false});if(r.data){myGroups=r.data;render()}}
+setInterval(syncGroups,5000);
