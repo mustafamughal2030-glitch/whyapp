@@ -14,6 +14,8 @@ $("google").onclick=async()=>show(await db.auth.signInWithOAuth({provider:"googl
 $("forgot").onclick=async e=>{e.preventDefault();const r=await db.auth.resetPasswordForEmail(creds().email,{redirectTo:location.href});show(r);if(!r.error)toast("Reset link email kar diya")};
 db.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{
   if(ev==="PASSWORD_RECOVERY"){const p=prompt("Naya password (kam az kam 6 characters)");if(p&&!(await db.auth.updateUser({password:p})).error)toast("Password badal gaya")}
+  // Isi browser mein account badal gaya ya logout hua: purana data saaf karne ke liye reload
+  if(me&&(ev==="SIGNED_OUT"||(s&&s.user.id!==me.id)))return location.reload();
   if(s&&!me){me=s.user;start()}
 }));
 
@@ -68,7 +70,7 @@ async function beat(){
 function status(){const p=people[current];if(!p)return;const t=p.last_seen&&new Date(p.last_seen);
   $("headStatus").textContent=!t?"@"+p.name:Date.now()-t<45000?"online":"last seen "+time(t)}
 function tick(m){const e=el("span","tk"+(m.read_at?" read":""),m.delivered_at||m.read_at?"✓✓":"✓");return e}
-const thread=id=>msgs.filter(m=>m.sender===id||m.receiver===id);
+const thread=id=>msgs.filter(m=>(m.sender===me.id&&m.receiver===id)||(m.sender===id&&m.receiver===me.id));
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
 function render(){
   const q=$("search").value.toLowerCase(), last=id=>thread(id).at(-1);

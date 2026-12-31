@@ -11,7 +11,7 @@ async function sendFile(f,to,reply,caption=""){
   toast("Upload ho rahi hai…");const path=newPath(to,f.name);
   ok(await db.storage.from("media").upload(path,f,{contentType:f.type||"application/octet-stream"}));
   ok(await db.from("messages").insert({receiver:to,body:caption,reply_to:reply?.id,file:{path,name:f.name,type:f.type||""}}));
-  setBar();push(to,"message");load()}
+  if(current===to)setBar();push(to,"message");load()}
 
 // Bhejne se pehle preview
 picker.onchange=()=>{const f=picker.files[0],to=current,reply=replying;picker.value="";if(!f||!to)return;

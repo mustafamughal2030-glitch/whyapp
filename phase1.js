@@ -44,12 +44,12 @@ picker.onchange=async()=>{const f=picker.files[0],to=current,r=replying;picker.v
   toast("Upload ho rahi hai…");const path=newPath(to,f.name);
   ok(await db.storage.from("media").upload(path,f,{contentType:f.type||"application/octet-stream"}));
   ok(await db.from("messages").insert({receiver:to,body:"",reply_to:r?.id,file:{path,name:f.name,type:f.type||""}}));
-  setBar();push(to,"message");load()};
+  if(current===to)setBar();push(to,"message");load()};
 
 $("composer").onsubmit=async e=>{e.preventDefault();const body=$("messageInput").value.trim(),to=current;if(!body||!to)return;
   if(editing)ok(await db.rpc("edit_msg",{i:editing.id,t:body}));
   else{ok(await db.from("messages").insert({receiver:to,body,reply_to:replying?.id}));push(to,"message")}
-  $("messageInput").value="";setBar();load()};
+  if(current===to){$("messageInput").value="";setBar()}load()};
 
 // Message menu
 function menu(items){box2.replaceChildren(...items.map(([text,fn,wide])=>{const b=el("button",wide?"wide":"",text);

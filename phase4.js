@@ -37,6 +37,7 @@ async function messages(){const g=gid;if(!g||gBusy)return;gBusy=true;try{
   const list=ok(await db.from("group_messages").select().eq("group_id",g).order("id",{ascending:false}).limit(200)).reverse(),all=await members(g);if(g!==gid)return;
   if(list.some(m=>!names[m.sender]))ok(await db.from("profiles").select().in("id",list.map(m=>m.sender))).forEach(p=>names[p.id]=p);
   if(!document.hidden)await db.rpc("gm_read",{g});
+  if(g!==gid)return; // is dauran chat/screen badal gayi
   const old=new Map([...body.children].map(n=>[n.dataset.id,n])),stick=!body.children.length||body.scrollHeight-body.scrollTop-body.clientHeight<80;
   const nodes=list.map(m=>{const mine=m.sender===me.id,others=all.filter(x=>x.user_id!==me.id&&x.joined<=m.created_at),
       seen=others.length&&others.every(x=>x.read_id>=m.id),got=others.length&&others.every(x=>x.delivered_id>=m.id),
@@ -48,7 +49,7 @@ async function messages(){const g=gid;if(!g||gBusy)return;gBusy=true;try{
     const st=el("span","stamp",(m.edited?"edited ":"")+time(m.created_at));if(mine)st.append(el("span","tk"+(seen?" read":""),got||seen?"✓✓":"✓"));b.append(st);
     const re=Object.values(m.reactions);if(re.length)b.append(el("div","react",re.join(" ")));
     b.onclick=e=>{if(!e.target.closest("a,audio,video,button"))gMenu(m)};return b});
-  body.replaceChildren(...nodes);if(stick)body.scrollTop=body.scrollHeight}finally{gBusy=false}}
+  body.replaceChildren(...nodes);if(stick)body.scrollTop=body.scrollHeight}finally{gBusy=false;if(gid&&gid!==g)messages()}}
 
 function gMenu(m){const mine=m.sender===me.id,items=["👍","❤️","😂","😮","😢","🙏"].map(r=>[r,async()=>{ok(await db.rpc("gm_react",{i:m.id,r}));messages()}]);
   items.push(["Reply",()=>gSet(m),1]);if(!m.file?.call)items.push(["Forward",()=>gForward(m),1]);
