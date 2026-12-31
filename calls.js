@@ -79,4 +79,31 @@ async function history(){page("Call history");const list=await calls();
       people[p.id]=p;panel.classList.add("hidden");open_(p.id);dial(c.video)});
     if(isMissed(c))row.querySelector(".preview").style.color="#ff6b6b";return row}))}
 const histBtn=btn("iconbtn","🕘",history);histBtn.title="Call history";$("newChat").before(histBtn,badge);
-setInterval(missed,15000);setTimeout(missed,3000);
+setInterval(()=>missed(),15000);setTimeout(()=>missed(),3000);
+
+// Chat ke andar call card
+document.head.append(Object.assign(document.createElement("style"),{textContent:`
+.callcard{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;min-width:240px}.callcard .ico{width:40px;height:40px;border-radius:50%;background:#0004;display:grid;place-items:center;font-size:20px;color:#00c875}
+.callcard .ico.red{color:#ff5c6c}.callcard .stamp{width:100%;text-align:right;float:none!important}`}));
+let callLog=[];
+function card(c){const out=c.caller===me.id,kind=c.video?"video":"voice",got=c.status==="answered";
+  const title=got?(c.video?"Video call":"Voice call"):out?(c.video?"Video call":"Voice call")+" — jawab nahi":c.status==="rejected"?"Rejected "+kind+" call":"Missed "+kind+" call";
+  const b=el("div","bubble callcard"+(out?" mine":"")),t=el("div","");
+  t.append(el("div","",title),el("div","preview",got&&c.ended_at?mmss(Math.max(0,Math.round((new Date(c.ended_at)-new Date(c.answered_at))/1000))):"Click to call back"));
+  b.append(el("div","ico"+(got?"":" red"),out?"↗":"↙"),t,el("span","stamp",time(c.created_at)));
+  b.onclick=()=>dial(c.video);return b}
+const chatRender=render;
+render=()=>{const box=$("messages"),stick=box.dataset.id!==current||box.scrollHeight-box.scrollTop-box.clientHeight<80,top=box.scrollTop;
+  box.querySelectorAll(".callcard").forEach(n=>n.remove());chatRender();if(!current)return;
+  const list=thread(current);
+  callLog.filter(c=>(c.caller===current||c.callee===current)&&(c.ended_at||Date.now()-new Date(c.created_at)>60000)).reverse().forEach(c=>{
+    const at=new Date(c.created_at),next=list.find(m=>new Date(m.created_at)>at);let ref=next&&nodes.get(next.id)?.node;
+    if(ref&&ref.previousElementSibling?.classList.contains("day")&&new Date(next.created_at).toDateString()!==at.toDateString())ref=ref.previousElementSibling;
+    box.insertBefore(card(c),ref||null)});
+  box.scrollTop=stick?box.scrollHeight:top};
+// Call list taaza rakho
+const oldMissed=missed;
+missed=async function(){if(!me)return;callLog=await calls();
+  const ids=[...new Set(callLog.map(c=>c.caller===me.id?c.callee:c.caller))].filter(i=>!people[i]);
+  if(ids.length)(await db.from("profiles").select().in("id",ids)).data?.forEach(p=>people[p.id]=p);
+  render();await oldMissed()};
