@@ -110,7 +110,7 @@ $("bell").onclick=async()=>{
   ok(await db.from("push_subs").upsert({endpoint:sub.endpoint,sub:sub.toJSON()}));toast("Notifications on");
 };
 $("logout").onclick=async()=>{const s=await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
-  if(s){await db.from("push_subs").delete().eq("endpoint",s.endpoint);await s.unsubscribe()}await db.auth.signOut();location.reload()};
+  if(s){await db.from("push_subs").delete().eq("endpoint",s.endpoint);await s.unsubscribe()}await db.auth.signOut({scope:"local"});location.reload()};
 
 // Voice / video calls (WebRTC)
 const send=async(to,data)=>ok(await db.from("signals").insert({receiver:to,data}));
