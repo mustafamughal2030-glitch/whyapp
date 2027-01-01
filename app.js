@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id), db=supabase.createClient(CONFIG.url,CONFIG.key);
+const $=id=>document.getElementById(id), db=supabase.createClient(CONFIG.url,CONFIG.key,{global:{fetch:e2eFetch}});
 let me,current,people={},msgs=[],pc,stream,call;
 const toast=s=>{$("toast").textContent=s;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),3500)};
 const ok=r=>{if(r.error){toast(r.error.message);throw r.error}return r.data};
